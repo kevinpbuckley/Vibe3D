@@ -1,0 +1,10 @@
+## Vibe3D (procedural 3D modeling toolset)
+
+Vibe3D registers `Vibe3D.ModelingService` (`unreal.ModelingService` in editor Python) and the agent skill
+`/Skills/Vibe3D/modeling`. Act on meshes only through the service, never on `.uasset` files.
+
+- **Before modeling, load the skill (`ToolsetRegistry.AgentSkillToolset.GetSkills`, `skillPaths:
+  ["/Skills/Vibe3D/modeling"]`) and read the full guide: `{GUIDE_PATH}`.**
+- Meshes are session handles until `save_mesh_to_static_mesh` / `save_mesh_to_skeletal_mesh`; release them when
+  done. Batch a whole build in one `execute_python` call and check `get_mesh_info(h)` (`is_closed`, `volume`)
+  between stages instead of trusting `success`.

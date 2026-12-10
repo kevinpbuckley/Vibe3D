@@ -41,11 +41,13 @@ but does not depend on it.
   natively and re-reads it on every `GetSkills` call, so edits need no reload or restart. Its sub-pages
   are linked from the skill's **Reference pages** section.
 - `get_dynamic_mesh(handle)` hands the mesh to any `unreal.GeometryScript_*` library for the long tail.
-- **Agent guide**: console command `Vibe3D.GenerateAgentConfig [ClaudeCode|Gemini|Codex|Hermes|Cursor|Copilot|All] [import]`
-  writes `Content/samples/AGENTS.md.sample` into your project's `CLAUDE.md` / `GEMINI.md` / `AGENTS.md`
+- **Agent guide**: console command `Vibe3D.GenerateAgentConfig [ClaudeCode|Gemini|Codex|Hermes|Cursor|Copilot|All] [full|import]`
+  writes a short brief (`Content/samples/AGENTS.brief.md.sample`) that points at the full guide
+  (`Content/samples/AGENTS.md.sample`) into your project's `CLAUDE.md` / `GEMINI.md` / `AGENTS.md`
   (default `All`) inside a `<!-- BEGIN Vibe3D -->…<!-- END Vibe3D -->` block, so re-running refreshes
-  only that block and leaves the rest of the file alone. `import` writes a one-line `@path` for the
-  two clients that resolve imports (Claude Code, Gemini CLI).
+  only that block and leaves the rest of the file alone. Memory files load into every session, hence the
+  brief; `full` copies the whole guide in, `import` writes a one-line `@path` for the two clients that
+  resolve imports (Claude Code, Gemini CLI).
 
 Quick taste (editor Python):
 
