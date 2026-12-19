@@ -387,7 +387,12 @@ public:
 	// Session
 	// =====================================================================
 
-	/** Create an empty session mesh. Result.Handle is the new handle. */
+	/**
+	 * Create an empty session mesh. Result.Handle is the new handle.
+	 * Building faces by hand (GeometryScript AddTrianglesToMesh): a second face on the same three vertices, even with the
+	 * winding reversed, is refused and its returned ID is -1; check the returned IDs. For a face visible from both sides use
+	 * a two-sided material rather than a back face.
+	 */
 	UFUNCTION(BlueprintCallable, Category = "Vibe3D|Modeling", meta = (AICallable, DisplayName = "Create Mesh"))
 	static FModelingResult CreateMesh();
 
@@ -426,6 +431,9 @@ public:
 	static FModelingResult LoadMeshFromActor(const FString& ActorLabel, bool bWorldSpace = false, int32 LODIndex = 0);
 
 	/**
+	 * Bone skinning only: morph targets (blend shapes) and cloth are NOT applied. For the shape the component shows with its
+	 * active, evaluated morph targets, use unreal.GeometryScript_SceneUtils.copy_mesh_from_component with the requested LOD
+	 * type set explicitly to SOURCE_MODEL (needs that source LOD; it uses the component's own bone transforms).
 	 * Read a skinned component (body, garment, accessory; leader-pose followers included) AS IT IS POSED right now, with
 	 * its asset's bones and weights: the source-model vertices of that LOD, skinned by the component's current bone
 	 * transforms. Looks in the running PIE world first when bPreferPlayWorld (the runtime pose, post-process and corrective
@@ -462,6 +470,7 @@ public:
 	static FModelingMeshInfo GetMeshInfo(int32 Handle);
 
 	/** The UDynamicMesh behind a handle, for direct use with unreal.GeometryScript_* libraries (Python only).
+	 *  Faces added there that repeat an existing face's three vertices (reversed winding included) come back as ID -1.
 	 *  AIIgnore keeps it off the MCP tool list: the registry treats a static UFunction without AICallable as an error. */
 	UFUNCTION(BlueprintCallable, Category = "Vibe3D|Modeling", meta = (AIIgnore, DisplayName = "Get Dynamic Mesh"))
 	static UDynamicMesh* GetDynamicMesh(int32 Handle);
