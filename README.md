@@ -30,7 +30,7 @@ but does not depend on it.
 - **Toolset `Vibe3D.ModelingService`** on the MCP endpoint (`list_toolsets` / `describe_tools`) —
   ~135 tools. Same functions from Python: `unreal.ModelingService.<snake_case>(...)`.
 - **Character and prop work, not only static modeling**: edit any skeletal mesh LOD in place (validated
-  write-back that keeps skeleton, slots and the other LODs), read a placed or PIE character as posed and
+  write-back that keeps skeleton, slots and the other LODs), read a placed editor character as posed and
   fit garments against the body (measure / push in / push out / hide), skin static accessories to the
   surface under them and remap bones a leader drops at lower LODs, and turn an image-to-3D GLB into a
   game-ready StaticMesh in one call (size, pivot, decimation, texture cap, LODs, collision, report).

@@ -504,8 +504,16 @@ FModelingResult UModelingService::LoadMeshFromStaticMesh(const FString& AssetPat
 	return R;
 }
 
-FModelingResult UModelingService::LoadMeshFromSkeletalMesh(const FString& AssetPath, int32 LODIndex)
+// bRefuseEmpty false is only for RemapLODBones, which walks every LOD of an asset and reports an empty one as untouched.
+static FModelingResult LoadSkeletalLOD(const FString& AssetPath, int32 LODIndex, bool bRefuseEmpty)
 {
+	// The editor asset API (LoadAssetAs) refuses during Play In Editor and would surface as "not found".
+	if ((GEditor && GEditor->PlayWorld) || GIsPlayInEditorWorld)
+	{
+		return Fail(-1, FString::Printf(TEXT("Cannot read %s LOD %d while Play In Editor runs (play world %s): the editor asset API this tool uses is unavailable during PIE. ")
+			TEXT("Read the asset with unreal.GeometryScript_AssetUtils.copy_mesh_from_skeletal_mesh, a posed PIE component with unreal.GeometryScript_SceneUtils.copy_mesh_from_component, or stop PIE first"),
+			*AssetPath, LODIndex, GEditor && GEditor->PlayWorld ? *GEditor->PlayWorld->GetPathName() : TEXT("active")));
+	}
 	USkeletalMesh* SkeletalMesh = LoadAssetAs<USkeletalMesh>(AssetPath);
 	if (!SkeletalMesh)
 	{
@@ -523,8 +531,14 @@ FModelingResult UModelingService::LoadMeshFromSkeletalMesh(const FString& AssetP
 	UGeometryScriptDebug* Debug = NewDebug();
 	if (!CopyFromSkeletalMesh(SkeletalMesh, Mesh, LODIndex, Debug))
 	{
-		ReleaseMesh(Handle);
+		UModelingService::ReleaseMesh(Handle);
 		return Fail(-1, FString::Printf(TEXT("Could not read LOD %d of %s: %s"), LODIndex, *AssetPath, *DebugText(Debug)));
+	}
+	if (bRefuseEmpty && VertCount(Mesh) == 0)
+	{
+		UModelingService::ReleaseMesh(Handle);
+		return Fail(-1, FString::Printf(TEXT("%s LOD %d has 0 vertices (%s, read in the editor world): nothing to load. inspect_skeletal_mesh lists the vertex count of every LOD"),
+			*AssetPath, LODIndex, bFromRenderData ? TEXT("render data") : TEXT("source model")));
 	}
 	FSkeletalOrigin Origin;
 	Origin.AssetPath = AssetPath;
@@ -538,6 +552,11 @@ FModelingResult UModelingService::LoadMeshFromSkeletalMesh(const FString& AssetP
 		bFromRenderData ? TEXT("; writing it back turns it into a custom LOD") : TEXT("; save_mesh_to_skeletal_mesh_lod(handle) writes it back in place")));
 	R.AssetPath = AssetPath;
 	return R;
+}
+
+FModelingResult UModelingService::LoadMeshFromSkeletalMesh(const FString& AssetPath, int32 LODIndex)
+{
+	return LoadSkeletalLOD(AssetPath, LODIndex, true);
 }
 
 FModelingResult UModelingService::LoadMeshFromActor(const FString& ActorLabel, bool bWorldSpace, int32 LODIndex)
@@ -3721,7 +3740,7 @@ FModelingResult UModelingService::RemapLODBones(const FString& AssetPath, const 
 		TSet<FName> Kept = KeptAt(LOD);
 		for (int32 RefLOD = LOD + 1; LOD == NumLODs - 1 && RefLOD < NumRefLODs; ++RefLOD) { Kept = Kept.Intersect(KeptAt(RefLOD)); }
 
-		const FModelingResult Loaded = LoadMeshFromSkeletalMesh(AssetPath, LOD);
+		const FModelingResult Loaded = LoadSkeletalLOD(AssetPath, LOD, false);
 		if (!Loaded.bSuccess) { return Fail(-1, Loaded.Message); }
 		const int32 Handle = Loaded.Handle;
 		UDynamicMesh* Mesh = FindMesh(Handle);
